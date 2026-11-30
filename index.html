@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Huvaydo Choyxona — Boshqaruv tizimi</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #0ea5e9;
+      --accent-2: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { font-weight: 700; font-size: 18px; }
+    .sub { color: var(--muted); font-size: 12px; }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: #064e3b;
+      color: #6ee7b7;
+      border: 1px solid #10b981;
+    }
+    .badge.warn {
+      background: #451a03;
+      color: #fcd34d;
+      border-color: #f59e0b;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .kpi-title { color: var(--muted); font-size: 12px; }
+    .kpi-val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    h2 { margin: 0 0 10px; font-size: 16px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select, button {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 14px;
+    }
+    button {
+      cursor: pointer;
+      background: var(--accent);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    button.secondary { background: #334155; border-color: #475569; }
+    button.success { background: var(--accent-2); border-color: var(--accent-2); color: #052e16; }
+    button.danger { background: var(--danger); border-color: var(--danger); }
+    button.sm { width: auto; padding: 6px 10px; font-size: 12px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .field { margin-bottom: 10px; }
+    .rooms {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+    .room-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .room-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .shift {
+      padding: 8px;
+      border-radius: 8px;
+      background: #131c31;
+      border: 1px solid #26344f;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+    .busy { border-color: #ef4444; background: #2a1215; }
+    .free { border-color: #10b981; background: #0c241d; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tabs button { width: auto; }
+    .tabs button.inactive { background: var(--card); border-color: var(--border); color: var(--muted); }
+    .hidden { display: none; }
+    .msg { font-size: 12px; color: #6ee7b7; margin-top: 6px; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="brand">Huvaydo Choyxona</div>
+      <div class="sub">Xonalar bandlovi • Kilogrammli buyurtmalar • Davomat • Oylik hisobot</div>
+    </div>
+    <div class="row" style="width:auto;">
+      <span id="dbStatus" class="badge warn">Baza ulanmoqda...</span>
+      <select id="roleSelect" style="width:auto;">
+        <option value="moderator">Moderator</option>
+        <option value="manager">Boshqaruvchi</option>
+        <option value="staff">Xodim</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="grid-4">
+      <div class="card">
+        <div class="kpi-title">Bugungi tushum</div>
+        <div id="kpiToday" class="kpi-val">0 so‘m</div>
+      </div>
+      <div class="card">
+        <div class="kpi-title">Oylik jami tushum</div>
+        <div id="kpiMonth" class="kpi-val">0 so‘m</div>
+      </div>
+      <div class="card">
+        <div class="kpi-title">Band xonalar (bugun)</div>
+        <div id="kpiRooms" class="kpi-val">0 / 12</div>
+      </div>
+      <div class="card">
+        <div class="kpi-title">Kelgan xodimlar (bugun)</div>
+        <div id="kpiStaff" class="kpi-val">0</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button id="tabRooms" onclick="switchTab('rooms')">Xonalar (6 ta)</button>
+      <button id="tabOrders" class="inactive" onclick="switchTab('orders')">Buyurtmalar (kg)</button>
+      <button id="tabStaff" class="inactive" onclick="switchTab('staff')">Xodimlar & Davomat</button>
+    </div>
+
+    <!-- XONALAR -->
+    <section id="secRooms">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Xona band qilish</h2>
+          <div class="field">
+            <label>Sana</label>
+            <input type="date" id="bookDate" onchange="renderAll()" />
+          </div>
+          <div class="row field">
+            <div style="flex:1;">
+              <label>Xona</label>
+              <select id="bookRoom"></select>
+            </div>
+            <div style="flex:1;">
+              <label>Smena</label>
+              <select id="bookShift">
+                <option value="10:00-16:00">1-smena (10:00–16:00)</option>
+                <option value="17:00-23:00">2-smena (17:00–23:00)</option>
+              </select>
+            </div>
+          </div>
+          <div class="row field">
+            <div style="flex:1;">
+              <label>Mehmon / Ulfatlar nomi</label>
+              <input type="text" id="bookGuest" placeholder="Masalan: Akmal aka" />
+            </div>
+            <div style="flex:1;">
+              <label>Oldindan to‘lov / summa (so‘m)</label>
+              <input type="number" id="bookAmount" value="0" min="0" step="1000" />
+            </div>
+          </div>
+          <button onclick="addBooking()">Band qilishni saqlash</button>
+          <div id="bookMsg" class="msg"></div>
+        </div>
+
+        <div class="card">
+          <h2>Tanlangan sana xonalari</h2>
+          <div id="roomsList" class="rooms"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BUYURTMALAR -->
+    <section id="secOrders" class="hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Kilogrammli buyurtma qo‘shish</h2>
+          <div class="field">
+            <label>Taom / mahsulot nomi</label>
+            <input type="text" id="ordItem" placeholder="Masalan: Toshkent oshi, Qozon kabob" />
+          </div>
+          <div class="row field">
+            <div style="flex:1;">
+              <label>Miqdori (kg)</label>
+              <input type="number" id="ordKg" value="1" min="0.1" step="0.1" />
+            </div>
+            <div style="flex:1;">
+              <label>1 kg narxi (so‘m)</label>
+              <input type="number" id="ordPrice" value="65000" min="0" step="1000" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Xona / izoh</label>
+            <input type="text" id="ordNote" placeholder="Masalan: 3-xona, 2-smena" />
+          </div>
+          <button class="success" onclick="addOrder()">Buyurtmani qo‘shish</button>
+          <div id="ordMsg" class="msg"></div>
+        </div>
+
+        <div class="card">
+          <h2>Buyurtmalar ro‘yxati</h2>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Taom</th>
+                  <th>Kg</th>
+                  <th>Jami</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="ordersTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- XODIMLAR -->
+    <section id="secStaff" class="hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Xodim qo‘shish / davomat belgilash</h2>
+          <div class="field">
+            <label>Xodim ismi</label>
+            <input type="text" id="staffName" placeholder="Masalan: Javohir" />
+          </div>
+          <div class="row field">
+            <div style="flex:1;">
+              <label>Lavozim</label>
+              <select id="staffRole">
+                <option value="Oshpaz">Oshpaz</option>
+                <option value="Ofitsiant">Ofitsiant</option>
+                <option value="Choyxona xodimi">Choyxona xodimi</option>
+                <option value="Farrosh">Farrosh</option>
+              </select>
+            </div>
+            <div style="flex:1;">
+              <label>Smena</label>
+              <select id="staffShift">
+                <option value="10:00-16:00">10:00–16:00</option>
+                <option value="17:00-23:00">17:00–23:00</option>
+              </select>
+            </div>
+          </div>
+          <button onclick="addStaffAttendance()">Davomatni saqlash</button>
+          <div id="staffMsg" class="msg"></div>
+        </div>
+
+        <div class="card">
+          <h2>Xodimlar davomati</h2>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ism</th>
+                  <th>Lavozim</th>
+                  <th>Smena</th>
+                  <th>Sana</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="staffTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const DB_URL = "https://huvaydo-choyxona-default-rtdb.firebaseio.com/huvaydo_data.json";
+    const ROOMS = ["1-xona", "2-xona", "3-xona", "4-xona", "5-xona", "6-xona"];
+    const STORAGE_KEY = "huvaydo_choyxona_state_v1";
+
+    let state = {
+      bookings: [],
+      orders: [],
+      staff: []
+    };
+
+    function todayStr() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function monthPrefix() {
+      return todayStr().slice(0, 7);
+    }
+
+    function fmtMoney(n) {
+      return Number(n || 0).toLocaleString("uz-UZ") + " so‘m";
+    }
+
+    function initSelects() {
+      const bookRoom = document.getElementById("bookRoom");
+      bookRoom.innerHTML = ROOMS.map(r => `<option value="${r}">${r}</option>`).join("");
+      document.getElementById("bookDate").value = todayStr();
+    }
+
+    function switchTab(tab) {
+      ["rooms", "orders", "staff"].forEach(t => {
+        document.getElementById("sec" + t[0].toUpperCase() + t.slice(1)).classList.toggle("hidden", t !== tab);
+        document.getElementById("tab" + t[0].toUpperCase() + t.slice(1)).classList.toggle("inactive", t !== tab);
+      });
+    }
+
+    function setDbBadge(text, isWarn) {
+      const el = document.getElementById("dbStatus");
+      el.textContent = text;
+      el.className = isWarn ? "badge warn" : "badge";
+    }
+
+    async function loadData() {
+      const local = localStorage.getItem(STORAGE_KEY);
+      if (local) {
+        try { state = Object.assign(state, JSON.parse(local)); } catch (_) {}
+      }
+      try {
+        const res = await fetch(DB_URL);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (data && typeof data === "object") {
+          state = {
+            bookings: Array.isArray(data.bookings) ? data.bookings : [],
+            orders: Array.isArray(data.orders) ? data.orders : [],
+            staff: Array.isArray(data.staff) ? data.staff : []
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+        setDbBadge("Firebase ulangan", false);
+      } catch (e) {
+        setDbBadge("Lokal rejim (Baza qoidasini tekshiring)", true);
+      }
+      renderAll();
+    }
+
+    async function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+      try {
+        const res = await fetch(DB_URL, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(state)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        setDbBadge("Firebase saqlandi", false);
+      } catch (e) {
+        setDbBadge("Faqat telefonda saqlandi", true);
+      }
+    }
+
+    function addBooking() {
+      const date = document.getElementById("bookDate").value || todayStr();
+      const room = document.getElementById("bookRoom").value;
+      const shift = document.getElementById("bookShift").value;
+      const guest = document.getElementById("bookGuest").value.trim() || "Mehmon";
+      const amount = Number(document.getElementById("bookAmount").value || 0);
+
+      const exists = state.bookings.find(b => b.date === date && b.room === room && b.shift === shift);
+      if (exists) {
+        document.getElementById("bookMsg").textContent = "Bu xona va smena allaqachon band!";
+        return;
+      }
+
+      state.bookings.push({
+        id: Date.now(),
+        date,
+        room,
+        shift,
+        guest,
+        amount
+      });
+      document.getElementById("bookGuest").value = "";
+      document.getElementById("bookAmount").value = "0";
+      document.getElementById("bookMsg").textContent = "Bandlov qo‘shildi.";
+      saveData();
+    }
+
+    function removeBooking(id) {
+      state.bookings = state.bookings.filter(b => b.id !== id);
+      saveData();
+    }
+
+    function addOrder() {
+      const item = document.getElementById("ordItem").value.trim();
+      const kg = Number(document.getElementById("ordKg").value || 0);
+      const price = Number(document.getElementById("ordPrice").value || 0);
+      const note = document.getElementById("ordNote").value.trim();
+
+      if (!item || kg <= 0) {
+        document.getElementById("ordMsg").textContent = "Taom nomi va kg miqdorini kiriting.";
+        return;
+      }
+
+      state.orders.unshift({
+        id: Date.now(),
+        date: todayStr(),
+        item,
+        kg,
+        price,
+        total: Math.round(kg * price),
+        note
+      });
+      document.getElementById("ordItem").value = "";
+      document.getElementById("ordNote").value = "";
+      document.getElementById("ordMsg").textContent = "Buyurtma qo‘shildi.";
+      saveData();
+    }
+
+    function removeOrder(id) {
+      state.orders = state.orders.filter(o => o.id !== id);
+      saveData();
+    }
+
+    function addStaffAttendance() {
+      const name = document.getElementById("staffName").value.trim();
+      const role = document.getElementById("staffRole").value;
+      const shift = document.getElementById("staffShift").value;
+      if (!name) {
+        document.getElementById("staffMsg").textContent = "Xodim ismini kiriting.";
+        return;
+      }
+      state.staff.unshift({
+        id: Date.now(),
+        date: todayStr(),
+        name,
+        role,
+        shift
+      });
+      document.getElementById("staffName").value = "";
+      document.getElementById("staffMsg").textContent = "Davomat belgilandi.";
+      saveData();
+    }
+
+    function removeStaff(id) {
+      state.staff = state.staff.filter(s => s.id !== id);
+      saveData();
+    }
+
+    function renderAll() {
+      const selectedDate = document.getElementById("bookDate").value || todayStr();
+      const tStr = todayStr();
+      const mStr = monthPrefix();
+
+      // Xonalar kartalari
+      const roomsEl = document.getElementById("roomsList");
+      roomsEl.innerHTML = ROOMS.map(room => {
+        const s1 = state.bookings.find(b => b.date === selectedDate && b.room === room && b.shift === "10:00-16:00");
+        const s2 = state.bookings.find(b => b.date === selectedDate && b.room === room && b.shift === "17:00-23:00");
+        return `
+          <div class="room-box">
+            <div class="room-top">
+              <strong>${room}</strong>
+              <span class="sub">${selectedDate}</span>
+            </div>
+            <div class="shift ${s1 ? "busy" : "free"}">
+              <div><strong>10:00–16:00:</strong> ${s1 ? `${s1.guest} (${fmtMoney(s1.amount)})` : "Bo‘sh"}</div>
+              ${s1 ? `<button class="danger sm" style="margin-top:6px;" onclick="removeBooking(${s1.id})">Bo‘shatish</button>` : ""}
+            </div>
+            <div class="shift ${s2 ? "busy" : "free"}">
+              <div><strong>17:00–23:00:</strong> ${s2 ? `${s2.guest} (${fmtMoney(s2.amount)})` : "Bo‘sh"}</div>
+              ${s2 ? `<button class="danger sm" style="margin-top:6px;" onclick="removeBooking(${s2.id})">Bo‘shatish</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Buyurtmalar jadvali
+      const ordTbody = document.getElementById("ordersTbody");
+      ordTbody.innerHTML = state.orders.map(o => `
+        <tr>
+          <td><strong>${o.item}</strong><div class="sub">${o.note || o.date}</div></td>
+          <td>${o.kg} kg</td>
+          <td>${fmtMoney(o.total)}</td>
+          <td><button class="secondary sm" onclick="removeOrder(${o.id})">✕</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="4" class="sub">Hozircha buyurtma yo‘q</td></tr>`;
+
+      // Davomat jadvali
+      const staffTbody = document.getElementById("staffTbody");
+      staffTbody.innerHTML = state.staff.map(s => `
+        <tr>
+          <td><strong>${s.name}</strong></td>
+          <td>${s.role}</td>
+          <td>${s.shift}</td>
+          <td>${s.date}</td>
+          <td><button class="secondary sm" onclick="removeStaff(${s.id})">✕</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" class="sub">Hozircha davomat yo‘q</td></tr>`;
+
+      // KPI hisob-kitob
+      const bookingsTodaySum = state.bookings
+        .filter(b => b.date === tStr)
+        .reduce((sum, b) => sum + Number(b.amount || 0), 0);
+      const ordersTodaySum = state.orders
+        .filter(o => o.date === tStr)
+        .reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+      const bookingsMonthSum = state.bookings
+        .filter(b => String(b.date || "").startsWith(mStr))
+        .reduce((sum, b) => sum + Number(b.amount || 0), 0);
+      const ordersMonthSum = state.orders
+        .filter(o => String(o.date || "").startsWith(mStr))
+        .reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+      const busyTodayCount = state.bookings.filter(b => b.date === tStr).length;
+      const staffTodayCount = state.staff.filter(s => s.date === tStr).length;
+
+      document.getElementById("kpiToday").textContent = fmtMoney(bookingsTodaySum + ordersTodaySum);
+      document.getElementById("kpiMonth").textContent = fmtMoney(bookingsMonthSum + ordersMonthSum);
+      document.getElementById("kpiRooms").textContent = `${busyTodayCount} / 12`;
+      document.getElementById("kpiStaff").textContent = String(staffTodayCount);
+    }
+
+    initSelects();
+    loadData();
+  </script>
+</body>
+</html>
